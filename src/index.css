@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --app-font-scale: 1;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-family: var(--font-sans);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html,
+    body,
+    #root {
+      background-color: #0b0f17;
+      color: #f1f5f9;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Morphing Top-Right 3-Line Menu Shell */
+.morph-shell {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+  z-index: 50;
+  transform-origin: top right;
+  transition:
+    width 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.52s cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 0.44s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s ease,
+    border-color 0.25s ease;
+}
+
+.morph-shell:not(.open):hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+}
+
+.morph-shell.open {
+  width: min(304px, calc(100vw - 32px));
+  height: 208px;
+  border-radius: 16px;
+  border-color: #e2e8f0;
+  box-shadow:
+    0 20px 40px -12px rgba(15, 23, 42, 0.14),
+    0 4px 16px -4px rgba(15, 23, 42, 0.06);
+}
+
+.morph-shell.open.compact {
+  height: 154px;
+}
+
+.morph-shell.open.memory-view,
+.morph-shell.open.settings-view {
+  width: min(410px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 48px));
+  border-radius: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .morph-shell {
+    background: #111827;
+    border-color: #243045;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .morph-shell:not(.open):hover {
+    border-color: #3b4b66;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  .morph-shell.open {
+    border-color: #243045;
+    box-shadow:
+      0 22px 48px -12px rgba(0, 0, 0, 0.65),
+      0 6px 20px -4px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@keyframes fadeSub {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-sub {
+  animation: fadeSub 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards;
+}
+
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-in {
+  animation: heroIn 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes msgIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-msg-in {
+  animation: msgIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dotBounce {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.typing-dot {
+  animation: dotBounce 1.2s infinite ease-in-out;
+}
+
+@keyframes pulseMic {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(220, 38, 38, 0);
+  }
+}
+
+.animate-pulse-mic {
+  animation: pulseMic 1.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

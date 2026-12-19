@@ -1,0 +1,275 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helper primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidVaultState(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'next_memory_id',
+        'next_session_id',
+        'last_activity_at',
+        'retrieval_capacity',
+        'mode',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'next_memory_id',
+        'next_session_id',
+        'last_activity_at',
+        'retrieval_capacity',
+        'mode',
+        'selected_model',
+        'steering_preset',
+        'operating_rules',
+        'font_scale',
+        'hide_user_messages',
+        'hide_thoughts',
+        'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == userId &&
+      data.next_memory_id is int &&
+      data.next_memory_id >= 1 &&
+      data.next_session_id is int &&
+      data.next_session_id >= 1 &&
+      data.last_activity_at is string &&
+      data.last_activity_at.size() >= 10 &&
+      data.last_activity_at.size() <= 64 &&
+      data.retrieval_capacity in [50, 100, 200, 300, 500] &&
+      data.mode in ['strict', 'creative'] &&
+      (!('selected_model' in data) || data.selected_model in ['gemini-3.5-flash-lite', 'gemini-helium']) &&
+      (!('steering_preset' in data) || data.steering_preset in ['auto', 'workshop_study', 'strict_critic', 'concise_executive', 'supportive']) &&
+      (!('operating_rules' in data) || (data.operating_rules is string && data.operating_rules.size() <= 1200)) &&
+      (!('font_scale' in data) || (data.font_scale is int && data.font_scale >= 80 && data.font_scale <= 150)) &&
+      (!('hide_user_messages' in data) || data.hide_user_messages is bool) &&
+      (!('hide_thoughts' in data) || data.hide_thoughts is bool) &&
+      data.updatedAt is timestamp &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidMemorySentence(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'text', 'tags', 'updatedAt']) &&
+      data.keys().hasOnly(['ownerId', 'id', 'text', 'tags', 'updatedAt']) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == userId &&
+      data.id is int &&
+      data.id >= 1 &&
+      data.text is string &&
+      data.text.size() >= 1 &&
+      data.text.size() <= 2000 &&
+      data.tags is list &&
+      data.tags.size() <= 30 &&
+      (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 64)) &&
+      data.updatedAt is timestamp &&
+      data.updatedAt == request.time;
+    }
+
+    function isValidSessionDoc(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'session_id',
+        'timestamp',
+        'added',
+        'changed',
+        'removed',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'session_id',
+        'timestamp',
+        'added',
+        'changed',
+        'removed',
+        'createdAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == userId &&
+      data.session_id is int &&
+      data.session_id >= 1 &&
+      data.timestamp is string &&
+      data.timestamp.size() >= 10 &&
+      data.timestamp.size() <= 64 &&
+      data.added is list &&
+      data.added.size() <= 200 &&
+      data.changed is list &&
+      data.changed.size() <= 200 &&
+      data.removed is list &&
+      data.removed.size() <= 200 &&
+      data.createdAt is timestamp &&
+      data.createdAt == request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'role', 'text', 'timestamp', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'id', 'role', 'text', 'timestamp', 'attachments', 'metadata', 'createdAt']) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == userId &&
+      isValidId(data.id) &&
+      data.role in ['user', 'assistant'] &&
+      data.text is string &&
+      data.text.size() <= 32000 &&
+      (!('attachments' in data) || (data.attachments is list && data.attachments.size() <= 4)) &&
+      (data.text.size() >= 1 || ('attachments' in data && data.attachments is list && data.attachments.size() >= 1)) &&
+      data.timestamp is string &&
+      data.timestamp.size() >= 10 &&
+      data.timestamp.size() <= 64 &&
+      (!('metadata' in data) || (
+        data.metadata is map &&
+        data.metadata.keys().hasAll([
+          'retrieved_memories',
+          'decision_latency_ms',
+          'mode',
+          'retrieval_capacity',
+          'model_used',
+          'full_profile_triggered'
+        ]) &&
+        data.metadata.keys().hasOnly([
+          'retrieved_memories',
+          'decision_latency_ms',
+          'mode',
+          'retrieval_capacity',
+          'model_used',
+          'full_profile_triggered',
+          'thinking_level',
+          'thinking_summary',
+          'thinking_decision_latency_ms',
+          'web_research'
+        ]) &&
+        data.metadata.retrieved_memories is list &&
+        data.metadata.retrieved_memories.size() <= 500 &&
+        data.metadata.decision_latency_ms is int &&
+        data.metadata.decision_latency_ms >= 0 &&
+        data.metadata.mode in ['strict', 'creative'] &&
+        data.metadata.retrieval_capacity in [50, 100, 200, 300, 500] &&
+        data.metadata.model_used in ['Gemini 3.5 Flash-Lite', 'Gemini Helium'] &&
+        data.metadata.full_profile_triggered is bool &&
+        (!('thinking_level' in data.metadata) || data.metadata.thinking_level in ['minimal', 'low', 'medium', 'high']) &&
+        (!('thinking_summary' in data.metadata) || (data.metadata.thinking_summary is string && data.metadata.thinking_summary.size() <= 16000)) &&
+        (!('thinking_decision_latency_ms' in data.metadata) || (data.metadata.thinking_decision_latency_ms is int && data.metadata.thinking_decision_latency_ms >= 0)) &&
+        (!('web_research' in data.metadata) || (
+          data.metadata.web_research is map &&
+          data.metadata.web_research.keys().hasAll(['status', 'depth', 'needs_images', 'queries', 'sources', 'images', 'latency_ms']) &&
+          data.metadata.web_research.keys().hasOnly(['status', 'depth', 'needs_images', 'queries', 'image_query', 'sources', 'images', 'latency_ms', 'error']) &&
+          data.metadata.web_research.status in ['skipped', 'completed', 'not_configured', 'error'] &&
+          data.metadata.web_research.depth in ['none', 'quick_check', 'thorough_advanced', 'deep_investigation'] &&
+          data.metadata.web_research.needs_images is bool &&
+          data.metadata.web_research.queries is list &&
+          data.metadata.web_research.queries.size() <= 5 &&
+          (!('image_query' in data.metadata.web_research) || (data.metadata.web_research.image_query is string && data.metadata.web_research.image_query.size() <= 260)) &&
+          data.metadata.web_research.sources is list &&
+          data.metadata.web_research.sources.size() <= 12 &&
+          data.metadata.web_research.images is list &&
+          data.metadata.web_research.images.size() <= 6 &&
+          data.metadata.web_research.latency_ms is int &&
+          data.metadata.web_research.latency_ms >= 0 &&
+          (!('error' in data.metadata.web_research) || (data.metadata.web_research.error is string && data.metadata.web_research.error.size() <= 480))
+        ))
+      )) &&
+      data.createdAt is timestamp &&
+      data.createdAt == request.time;
+    }
+
+    // Per-user vault root
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) && isValidVaultState(incoming(), userId);
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidVaultState(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'retrieval_capacity',
+            'mode',
+            'selected_model',
+            'steering_preset',
+            'operating_rules',
+            'font_scale',
+            'hide_user_messages',
+            'hide_thoughts',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['last_activity_at', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['next_memory_id', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'next_memory_id',
+            'next_session_id',
+            'last_activity_at',
+            'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      // Saved semantic memories
+      match /memories/{memoryId} {
+        allow get: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) &&
+          isValidId(memoryId) &&
+          isOwner(userId) &&
+          isValidMemorySentence(incoming(), userId);
+        allow update: if isValidId(userId) &&
+          isValidId(memoryId) &&
+          isOwner(userId) &&
+          isValidMemorySentence(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'tags', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+      }
+
+      // Reinterpretation sessions (append-only history)
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) &&
+          isValidId(sessionId) &&
+          isOwner(userId) &&
+          isValidSessionDoc(incoming(), userId);
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Unprocessed chat turns
+      match /messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) &&
+          isValidId(messageId) &&
+          isOwner(userId) &&
+          isValidChatMessage(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+    }
+  }
+}

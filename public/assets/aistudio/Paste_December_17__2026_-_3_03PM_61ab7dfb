@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Memory Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #0f172a;
+      --accent-soft: #f1f5f9;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow: hidden;
+    }
+
+    .app {
+      position: relative;
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* =====================================================
+       Backdrop & Top-Right Enlarging 3-Line Menu
+       ===================================================== */
+    .panel-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.05);
+      backdrop-filter: blur(1.5px);
+      -webkit-backdrop-filter: blur(1.5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s ease;
+      z-index: 40;
+    }
+
+    .panel-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .morph-shell {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+      z-index: 50;
+      transform-origin: top right;
+      transition:
+        width 0.48s var(--ease-out-expo),
+        height 0.52s var(--ease-out-expo),
+        border-radius 0.44s var(--ease-out-expo),
+        box-shadow 0.4s ease,
+        border-color 0.25s ease;
+    }
+
+    .morph-shell:not(.open):hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+    }
+
+    .morph-shell.open {
+      width: min(304px, calc(100vw - 32px));
+      height: 164px;
+      border-radius: 16px;
+      border-color: var(--border);
+      box-shadow:
+        0 20px 40px -12px rgba(15, 23, 42, 0.14),
+        0 4px 16px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    .morph-shell.open.memory-view {
+      width: min(380px, calc(100vw - 32px));
+      height: min(490px, calc(100vh - 48px));
+      border-radius: 18px;
+    }
+
+    .menu-trigger {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 40px;
+      height: 40px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      border-radius: 10px;
+      opacity: 1;
+      transform: scale(1);
+      transition:
+        opacity 0.22s ease 0.2s,
+        transform 0.26s var(--ease-out-expo) 0.18s;
+    }
+
+    .morph-shell.open .menu-trigger {
+      opacity: 0;
+      transform: scale(0.75);
+      pointer-events: none;
+      transition:
+        opacity 0.14s ease,
+        transform 0.18s ease;
+    }
+
+    .hamburger {
+      width: 16px;
+      height: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hamburger span {
+      display: block;
+      width: 100%;
+      height: 1.75px;
+      background-color: #334155;
+      border-radius: 999px;
+    }
+
+    .menu-panel {
+      width: min(304px, calc(100vw - 32px));
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.22s var(--ease-out-expo);
+    }
+
+    .morph-shell.open:not(.memory-view) .menu-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      transition:
+        opacity 0.26s ease 0.12s,
+        transform 0.38s var(--ease-out-expo) 0.08s;
+    }
+
+    .morph-shell.open.memory-view .menu-panel {
+      display: none;
+    }
+
+    .menu-item {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 450;
+      color: var(--text-primary);
+      transition: background-color 0.16s ease, color 0.16s ease;
+      text-align: left;
+    }
+
+    .menu-item:hover:not(.disabled) {
+      background-color: var(--surface-subtle);
+    }
+
+    .menu-item-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .menu-item-left svg {
+      flex-shrink: 0;
+    }
+
+    .menu-item.disabled {
+      color: var(--text-muted);
+      cursor: default;
+    }
+
+    .menu-item.interpret-ready .sparkle-icon {
+      color: #6366f1;
+    }
+
+    .menu-item.disabled .sparkle-icon {
+      color: #93c5fd;
+    }
+
+    .menu-right-meta {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .menu-right-email {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 162px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex-shrink: 1;
+    }
+
+    .menu-divider {
+      height: 1px;
+      background: #f1f5f9;
+      margin: 6px 8px;
+    }
+
+    .memory-subview {
+      display: none;
+      width: min(380px, calc(100vw - 32px));
+      height: min(490px, calc(100vh - 48px));
+      flex-direction: column;
+      opacity: 0;
+    }
+
+    .morph-shell.open.memory-view .memory-subview {
+      display: flex;
+      animation: fadeSub 0.3s var(--ease-out-expo) 0.1s forwards;
+    }
+
+    @keyframes fadeSub {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .subview-top {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      border: none;
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .add-memory-form {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .add-memory-input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+      color: var(--text-primary);
+      background: var(--surface-subtle);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .add-memory-input:focus {
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .add-memory-btn {
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: none;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .add-memory-btn:hover {
+      opacity: 0.9;
+    }
+
+    .memory-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .memory-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .memory-list::-webkit-scrollbar-thumb {
+      background: #e2e8f0;
+      border-radius: 999px;
+    }
+
+    .memory-card {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .memory-card.matched {
+      border-color: #bfdbfe;
+      background: #f8fbff;
+    }
+
+    .memory-card.inactive {
+      opacity: 0.52;
+      background: var(--surface-subtle);
+    }
+
+    .memory-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .memory-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cat-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-secondary);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .score-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      background: var(--accent-soft);
+    }
+
+    .score-badge.high {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .memory-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .delete-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .delete-btn:hover {
+      color: #ef4444;
+      background: #fef2f2;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 30px;
+      height: 17px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 13px;
+      width: 13px;
+      left: 2px;
+      bottom: 2px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(13px);
+    }
+
+    .memory-text {
+      font-size: 12.6px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    /* =====================================================
+       Center Hero + Animation #12 (Pastel Ink Shimmer)
+       ===================================================== */
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 24px 64px;
+      z-index: 5;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.35s var(--ease-out-expo);
+    }
+
+    .stage.hidden {
+      opacity: 0;
+      transform: translateY(-12px) scale(0.98);
+    }
+
+    .hero {
+      text-align: center;
+      max-width: 520px;
+      padding: 0 12px;
+      animation: heroIn 0.55s var(--ease-out-expo);
+    }
+
+    @keyframes heroIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-title {
+      font-size: 22.5px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .hero-sub {
+      font-size: 14.5px;
+      font-weight: 400;
+      line-height: 1.58;
+      color: var(--text-secondary);
+      max-width: 440px;
+      margin: 10px auto 0;
+      text-wrap: balance;
+    }
+
+    .word-nowrap {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .s-char {
+      display: inline-block;
+      transition: color 0.85s ease;
+    }
+
+    /* =====================================================
+       Full-Viewport Chat Stream (passes behind solid textbox)
+       ===================================================== */
+    .chat-stream {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    .chat-stream.visible {
+      display: block;
+    }
+
+    .chat-stream::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-stream::-webkit-scrollbar-thumb {
+      background: #e2e8f0;
+      border-radius: 999px;
+    }
+
+    .chat-inner {
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 52px 20px 108px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: msgIn 0.3s var(--ease-out-expo);
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user {
+      align-items: flex-end;
+    }
+
+    .msg-row.assistant {
+      align-items: flex-start;
+    }
+
+    .bubble {
+      max-width: 84%;
+      padding: 10px 15px;
+      border-radius: 15px;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .msg-row.user .bubble {
+      background: var(--accent);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.assistant .bubble {
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-row.interpret .bubble {
+      background: #f5f7ff;
+      border-color: #dbeafe;
+    }
+
+    .citations {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 85%;
+    }
+
+    .citation-chip {
+      font-family: inherit;
+      font-size: 11px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #dbeafe;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .citation-chip:hover {
+      background: #dbeafe;
+    }
+
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px 2px;
+    }
+
+    .typing-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* =====================================================
+       Floating Solid Opaque Textbox (No Transparency)
+       ===================================================== */
+    .composer-wrap {
+      position: fixed;
+      bottom: 28px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      padding: 0 20px;
+      background: transparent;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .composer {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      background-color: #ffffff;
+      opacity: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 5px 8px 5px 16px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .composer:focus-within {
+      border-color: #94a3b8;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.11);
+    }
+
+    .composer textarea {
+      flex: 1;
+      border: none;
+      outline: none;
+      resize: none;
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 13.8px;
+      line-height: 22px;
+      color: var(--text-primary);
+      padding: 6px 0;
+      max-height: 130px;
+      overflow-y: auto;
+    }
+
+    .composer textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--accent-soft);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.listening {
+      background-color: #fee2e2;
+      color: #dc2626;
+      animation: pulseMic 1.2s infinite;
+    }
+
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.25); }
+      50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+    }
+
+    .send-btn {
+      display: none;
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .send-btn.visible {
+      display: flex;
+    }
+
+    .send-btn:hover {
+      background: #1e293b;
+      color: #ffffff;
+    }
+
+    .toast {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--text-primary);
+      color: #ffffff;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.3s var(--ease-out-expo);
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toast" id="toast"></div>
+    <div class="panel-backdrop" id="panelBackdrop"></div>
+
+    <!-- Top-Right 3-Line Button -> Smoothly Enlarging Menu -->
+    <aside class="morph-shell" id="morphShell" aria-label="Menu">
+      <button
+        class="menu-trigger"
+        id="menuTrigger"
+        type="button"
+        aria-expanded="false"
+        aria-label="Open menu"
+      >
+        <div class="hamburger" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </button>
+
+      <!-- Stage 1: Menu -->
+      <div class="menu-panel">
+        <button type="button" class="menu-item disabled" id="interpretBtn" disabled>
+          <span class="menu-item-left">
+            <svg class="sparkle-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+              <path d="M20 3v4"/>
+              <path d="M22 5h-4"/>
+              <path d="M4 17v2"/>
+              <path d="M5 18H3"/>
+            </svg>
+            <span>Interpret Now</span>
+          </span>
+        </button>
+
+        <button type="button" class="menu-item" id="openMemoryBtn">
+          <span class="menu-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/>
+              <path d="M3 5V19A9 3 0 0 0 21 19V5"/>
+              <path d="M3 12A9 3 0 0 0 21 12"/>
+            </svg>
+            <span>Memory</span>
+          </span>
+          <span class="menu-right-meta" id="menuMemoryCount">14</span>
+        </button>
+
+        <div class="menu-divider"></div>
+
+        <button type="button" class="menu-item" id="signOutBtn">
+          <span class="menu-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" x2="9" y1="12" y2="12"/>
+            </svg>
+            <span id="signOutLabel">Sign out</span>
+          </span>
+          <span class="menu-right-email" id="userEmailLabel" title="mortezap6030@gmail.com">mortezap6030@gmail.com</span>
+        </button>
+      </div>
+
+      <!-- Stage 2: Expanded Memory Inspector -->
+      <div class="memory-subview">
+        <div class="subview-top">
+          <button type="button" class="back-btn" id="backToMenuBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>Back</span>
+          </button>
+        </div>
+
+        <form class="add-memory-form" id="addMemoryForm">
+          <input
+            type="text"
+            class="add-memory-input"
+            id="newMemoryInput"
+            placeholder="Add a semantic memory..."
+            maxlength="160"
+          />
+          <button type="submit" class="add-memory-btn">Add</button>
+        </form>
+
+        <div class="memory-list" id="memoryList"></div>
+      </div>
+    </aside>
+
+    <!-- Center Hero with Animation #12 (Pastel Ink Shimmer) -->
+    <main class="stage" id="heroStage">
+      <div class="hero">
+        <h1 class="hero-title" id="heroTitle"></h1>
+        <p class="hero-sub" id="heroSubtitle">
+          14 semantic memories are active and scored in real time on every message.
+        </p>
+      </div>
+    </main>
+
+    <!-- Full-Height Chat Stream (passes behind solid textbox) -->
+    <div class="chat-stream" id="chatStream" aria-live="polite">
+      <div class="chat-inner" id="chatInner"></div>
+    </div>
+
+    <!-- Smaller Solid Opaque Textbox -->
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea
+          id="messageInput"
+          rows="1"
+          placeholder="Write or speak a message (Enter to send)..."
+          aria-label="Message input"
+        ></textarea>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="micBtn"
+          title="Speak message"
+          aria-label="Voice input"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn send-btn"
+          id="sendBtn"
+          title="Send message"
+          aria-label="Send message"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const DEFAULT_MEMORIES = [
+        { id: 1, category: "Preference", text: "Prefers clean, minimalist interfaces with plenty of white space and crisp typography.", active: true, score: 0 },
+        { id: 2, category: "Architecture", text: "Likes standalone frontend prototypes that work without backend dependencies.", active: true, score: 0 },
+        { id: 3, category: "Workflow", text: "Values smooth micro-interactions and natural spring animations for UI panels.", active: true, score: 0 },
+        { id: 4, category: "Context", text: "Based in Central European Time (Germany) and works primarily on desktop.", active: true, score: 0 },
+        { id: 5, category: "Project", text: "Building a Personal Memory Assistant with real-time semantic scoring.", active: true, score: 0 },
+        { id: 6, category: "Communication", text: "Prefers direct, concise answers over long filler explanations.", active: true, score: 0 },
+        { id: 7, category: "Tech Stack", text: "Frequently works with modern HTML, CSS animations, vanilla JavaScript, and React.", active: true, score: 0 },
+        { id: 8, category: "Accessibility", text: "Expects keyboard shortcuts like Enter to send and Escape to close overlays.", active: true, score: 0 },
+        { id: 9, category: "Design", text: "Favors subtle slate borders (#e2e8f0) and soft elevation shadows over heavy dark lines.", active: true, score: 0 },
+        { id: 10, category: "Habit", text: "Often uses voice dictation for quick notes and brainstorming prompts.", active: true, score: 0 },
+        { id: 11, category: "Schedule", text: "Deep focus coding sessions usually happen between 9:00 AM and 12:30 PM.", active: true, score: 0 },
+        { id: 12, category: "Goal", text: "Wants transparent AI memory visibility so active context can be inspected anytime.", active: true, score: 0 },
+        { id: 13, category: "Data", text: "Prefers keeping personal notes local in the browser for privacy.", active: true, score: 0 },
+        { id: 14, category: "UX", text: "Likes responsive layouts that transition seamlessly between idle and active chat states.", active: true, score: 0 }
+      ];
+
+      let memories = structuredClone(DEFAULT_MEMORIES);
+      let nextId = 15;
+      let isOpen = false;
+      let hasScoredOnce = false;
+      let messageCount = 0;
+      let isSignedIn = true;
+      let toastTimer = null;
+
+      // DOM Elements
+      const morphShell = document.getElementById("morphShell");
+      const menuTrigger = document.getElementById("menuTrigger");
+      const panelBackdrop = document.getElementById("panelBackdrop");
+      const interpretBtn = document.getElementById("interpretBtn");
+      const openMemoryBtn = document.getElementById("openMemoryBtn");
+      const menuMemoryCount = document.getElementById("menuMemoryCount");
+      const signOutBtn = document.getElementById("signOutBtn");
+      const signOutLabel = document.getElementById("signOutLabel");
+      const userEmailLabel = document.getElementById("userEmailLabel");
+      const backToMenuBtn = document.getElementById("backToMenuBtn");
+      const memoryListEl = document.getElementById("memoryList");
+      const heroStage = document.getElementById("heroStage");
+      const heroTitle = document.getElementById("heroTitle");
+      const heroSubtitle = document.getElementById("heroSubtitle");
+      const chatStream = document.getElementById("chatStream");
+      const chatInner = document.getElementById("chatInner");
+      const messageInput = document.getElementById("messageInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const micBtn = document.getElementById("micBtn");
+      const addMemoryForm = document.getElementById("addMemoryForm");
+      const newMemoryInput = document.getElementById("newMemoryInput");
+      const toastEl = document.getElementById("toast");
+
+      // Animation #12: Pastel Ink Shimmer
+      const TITLE = "Personal Memory Assistant";
+      const SOFT_RGB = ["#f43f5e", "#10b981", "#3b82f6"];
+
+      heroTitle.innerHTML = TITLE.split(" ")
+        .map((word) => {
+          const chars = [...word]
+            .map((ch) => `<span class="s-char">${escapeHtml(ch)}</span>`)
+            .join("");
+          return `<span class="word-nowrap">${chars}</span>`;
+        })
+        .join(" ");
+
+      const titleChars = [...heroTitle.querySelectorAll(".s-char")];
+
+      function pulseSoftLetter() {
+        if (heroStage.classList.contains("hidden")) return;
+        const target = titleChars[Math.floor(Math.random() * titleChars.length)];
+        if (!target || target.dataset.tinted === "1") return;
+        target.dataset.tinted = "1";
+        target.style.color = SOFT_RGB[Math.floor(Math.random() * SOFT_RGB.length)];
+        setTimeout(() => {
+          target.style.color = "#0f172a";
+          setTimeout(() => {
+            target.dataset.tinted = "0";
+          }, 850);
+        }, 950);
+      }
+
+      setTimeout(pulseSoftLetter, 140);
+      setInterval(pulseSoftLetter, 340);
+
+      // Toast helper
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      // Enlarging 3-Line Menu
+      function setMenuOpen(open, showMemoryView = false) {
+        isOpen = open;
+        morphShell.classList.toggle("open", isOpen);
+        morphShell.classList.toggle("memory-view", isOpen && showMemoryView);
+        panelBackdrop.classList.toggle("active", isOpen);
+        menuTrigger.setAttribute("aria-expanded", String(isOpen));
+      }
+
+      menuTrigger.addEventListener("click", () => setMenuOpen(true, false));
+      panelBackdrop.addEventListener("click", () => setMenuOpen(false, false));
+      openMemoryBtn.addEventListener("click", () => setMenuOpen(true, true));
+      backToMenuBtn.addEventListener("click", () => setMenuOpen(true, false));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && isOpen) {
+          if (morphShell.classList.contains("memory-view")) {
+            setMenuOpen(true, false);
+          } else {
+            setMenuOpen(false, false);
+          }
+        }
+      });
+
+      // Interpret Now
+      interpretBtn.addEventListener("click", () => {
+        if (interpretBtn.disabled) return;
+        setMenuOpen(false, false);
+        const top = [...memories]
+          .filter((m) => m.active)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3);
+
+        const summary = top.length
+          ? `Interpretation Snapshot: Based on ${messageCount} message${messageCount === 1 ? "" : "s"}, your strongest active semantic anchors are "${top[0].category}" (${Math.round(top[0].score * 100)}%)${top[1] ? ` and "${top[1].category}" (${Math.round(top[1].score * 100)}%)` : ""}.`
+          : "Interpretation Snapshot: Enable at least one memory to analyze semantic context.";
+
+        appendMessage("assistant", summary, top, true);
+      });
+
+      // Sign Out / Sign In Demo
+      signOutBtn.addEventListener("click", () => {
+        isSignedIn = !isSignedIn;
+        if (isSignedIn) {
+          signOutLabel.textContent = "Sign out";
+          userEmailLabel.textContent = "mortezap6030@gmail.com";
+          showToast("Signed in as mortezap6030@gmail.com");
+        } else {
+          signOutLabel.textContent = "Sign in";
+          userEmailLabel.textContent = "Demo mode";
+          showToast("Signed out (frontend preview)");
+        }
+        setMenuOpen(false, false);
+      });
+
+      function updateCounts() {
+        const activeCount = memories.filter((m) => m.active).length;
+        menuMemoryCount.textContent = String(activeCount);
+        heroSubtitle.textContent = `${activeCount} semantic ${
+          activeCount === 1 ? "memory is" : "memories are"
+        } active and scored in real time on every message.`;
+      }
+
+      function renderMemories() {
+        updateCounts();
+        const sorted = [...memories].sort((a, b) => b.score - a.score || Number(b.active) - Number(a.active));
+        memoryListEl.innerHTML = "";
+
+        sorted.forEach((mem) => {
+          const card = document.createElement("div");
+          const isMatched = mem.active && hasScoredOnce && mem.score >= 0.45;
+          card.className = `memory-card${!mem.active ? " inactive" : ""}${isMatched ? " matched" : ""}`;
+
+          const scoreLabel = !mem.active
+            ? "Paused"
+            : hasScoredOnce
+            ? `${Math.round(mem.score * 100)}% match`
+            : "Ready";
+
+          card.innerHTML = `
+            <div class="memory-top">
+              <div class="memory-badges">
+                <span class="cat-badge">${escapeHtml(mem.category)}</span>
+                <span class="score-badge ${isMatched ? "high" : ""}">${scoreLabel}</span>
+              </div>
+              <div class="memory-actions">
+                <label class="switch" title="Toggle memory">
+                  <input type="checkbox" ${mem.active ? "checked" : ""} data-toggle="${mem.id}" />
+                  <span class="slider"></span>
+                </label>
+                <button type="button" class="delete-btn" data-delete="${mem.id}" title="Remove memory">&times;</button>
+              </div>
+            </div>
+            <div class="memory-text">${escapeHtml(mem.text)}</div>
+          `;
+
+          memoryListEl.appendChild(card);
+        });
+      }
+
+      memoryListEl.addEventListener("change", (e) => {
+        const id = Number(e.target.dataset.toggle);
+        if (!id) return;
+        const mem = memories.find((m) => m.id === id);
+        if (mem) {
+          mem.active = e.target.checked;
+          if (!mem.active) mem.score = 0;
+          renderMemories();
+        }
+      });
+
+      memoryListEl.addEventListener("click", (e) => {
+        const id = Number(e.target.dataset.delete);
+        if (!id) return;
+        memories = memories.filter((m) => m.id !== id);
+        renderMemories();
+      });
+
+      addMemoryForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const text = newMemoryInput.value.trim();
+        if (!text) return;
+        memories.unshift({
+          id: nextId++,
+          category: "Custom",
+          text,
+          active: true,
+          score: 0
+        });
+        newMemoryInput.value = "";
+        renderMemories();
+      });
+
+      // Client-Side Semantic Scoring Simulation
+      const STOP_WORDS = new Set([
+        "the", "and", "for", "with", "that", "this", "from", "are", "was", "have",
+        "you", "your", "can", "about", "into", "how", "what", "when", "why", "will"
+      ]);
+
+      const SYNONYMS = {
+        ui: ["interface", "design", "layout", "animation", "panel", "button", "css"],
+        animation: ["morph", "enlarge", "smooth", "spring", "transition", "menu"],
+        frontend: ["html", "css", "javascript", "react", "browser", "local", "prototype"],
+        backend: ["server", "api", "database", "local", "privacy", "standalone"],
+        voice: ["speak", "mic", "microphone", "dictation", "audio"],
+        memory: ["context", "semantic", "score", "notes", "assistant"],
+        work: ["project", "coding", "focus", "schedule", "time", "germany"]
+      };
+
+      function tokenize(str) {
+        return str
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, " ")
+          .split(/\s+/)
+          .filter((w) => w.length > 2 && !STOP_WORDS.has(w));
+      }
+
+      function scoreMemories(query) {
+        hasScoredOnce = true;
+        const qTokens = tokenize(query);
+
+        memories.forEach((mem) => {
+          if (!mem.active) {
+            mem.score = 0;
+            return;
+          }
+
+          const mText = `${mem.category} ${mem.text}`.toLowerCase();
+          const mTokens = new Set(tokenize(mText));
+          let hits = 0;
+
+          qTokens.forEach((qt) => {
+            if (mTokens.has(qt) || mText.includes(qt)) {
+              hits += 1.0;
+            } else {
+              for (const [key, group] of Object.entries(SYNONYMS)) {
+                if ((qt === key || group.includes(qt)) && (mText.includes(key) || group.some((g) => mText.includes(g)))) {
+                  hits += 0.55;
+                  break;
+                }
+              }
+            }
+          });
+
+          const ratio = qTokens.length ? hits / Math.max(1, Math.min(qTokens.length, 4)) : 0;
+          const baseline = 0.16 + ((mem.id * 7) % 15) / 100;
+          mem.score = Math.min(0.98, Math.max(baseline, baseline + ratio * 0.65));
+        });
+
+        renderMemories();
+
+        return memories
+          .filter((m) => m.active)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3);
+      }
+
+      function buildSimulatedReply(topMemories) {
+        if (!topMemories.length) {
+          return "All semantic memories are currently paused. Open Memory from the top-right menu to enable them.";
+        }
+        const primary = topMemories[0];
+        const activeCount = memories.filter((m) => m.active).length;
+        return `Scored ${activeCount} active semantic memories locally in real time. Strongest match: "${primary.text}" (${Math.round(primary.score * 100)}%).`;
+      }
+
+      function appendMessage(role, text, matchedMemories = [], isInterpret = false) {
+        const row = document.createElement("div");
+        row.className = `msg-row ${role}${isInterpret ? " interpret" : ""}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+        bubble.textContent = text;
+        row.appendChild(bubble);
+
+        if (role === "assistant" && matchedMemories.length) {
+          const citations = document.createElement("div");
+          citations.className = "citations";
+          matchedMemories.forEach((m) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "citation-chip";
+            chip.textContent = `${m.category} · ${Math.round(m.score * 100)}%`;
+            chip.title = m.text;
+            chip.addEventListener("click", () => setMenuOpen(true, true));
+            citations.appendChild(chip);
+          });
+          row.appendChild(citations);
+        }
+
+        chatInner.appendChild(row);
+        chatStream.scrollTo({ top: chatStream.scrollHeight, behavior: "smooth" });
+        return row;
+      }
+
+      function sendMessage() {
+        const text = messageInput.value.trim();
+        if (!text) return;
+
+        heroStage.classList.add("hidden");
+        chatStream.classList.add("visible");
+
+        messageCount += 1;
+        interpretBtn.disabled = false;
+        interpretBtn.classList.remove("disabled");
+        interpretBtn.classList.add("interpret-ready");
+
+        appendMessage("user", text);
+        messageInput.value = "";
+        autoResizeInput();
+
+        const topMatched = scoreMemories(text);
+
+        const typingRow = document.createElement("div");
+        typingRow.className = "msg-row assistant";
+        typingRow.innerHTML = `<div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+        chatInner.appendChild(typingRow);
+        chatStream.scrollTo({ top: chatStream.scrollHeight, behavior: "smooth" });
+
+        setTimeout(() => {
+          typingRow.remove();
+          appendMessage("assistant", buildSimulatedReply(topMatched), topMatched);
+        }, 450);
+      }
+
+      function autoResizeInput() {
+        messageInput.style.height = "auto";
+        messageInput.style.height = `${Math.min(messageInput.scrollHeight, 130)}px`;
+        sendBtn.classList.toggle("visible", messageInput.value.trim().length > 0);
+      }
+
+      messageInput.addEventListener("input", autoResizeInput);
+      messageInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+      sendBtn.addEventListener("click", sendMessage);
+
+      micBtn.addEventListener("click", () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          const rec = new SpeechRec();
+          rec.lang = "en-US";
+          micBtn.classList.add("listening");
+
+          rec.onresult = (e) => {
+            messageInput.value = e.results[0][0].transcript;
+            autoResizeInput();
+            messageInput.focus();
+          };
+          rec.onerror = () => micBtn.classList.remove("listening");
+          rec.onend = () => micBtn.classList.remove("listening");
+          rec.start();
+        } else {
+          micBtn.classList.add("listening");
+          setTimeout(() => {
+            micBtn.classList.remove("listening");
+            messageInput.value = "Show me how my UI and frontend memories score on this message";
+            autoResizeInput();
+            messageInput.focus();
+          }, 1100);
+        }
+      });
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      renderMemories();
+    })();
+  </script>
+</body>
+</html>

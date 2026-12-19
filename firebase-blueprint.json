@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "UserVaultState": {
+      "title": "UserVaultState",
+      "description": "Per-user memory vault counters, retrieval settings, and last activity timestamp.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the vault owner."
+        },
+        "next_memory_id": {
+          "type": "integer",
+          "description": "Monotonically increasing next memory ID."
+        },
+        "next_session_id": {
+          "type": "integer",
+          "description": "Monotonically increasing next reinterpretation session ID."
+        },
+        "last_activity_at": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "description": "ISO-8601 timestamp of the latest chat activity."
+        },
+        "retrieval_capacity": {
+          "type": "integer",
+          "enum": [100, 300, 500],
+          "description": "Maximum number of retrieved memory sentences passed per turn (decided automatically)."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["strict", "creative"],
+          "description": "Decision 2 relevance threshold mode."
+        },
+        "selected_model": {
+          "type": "string",
+          "enum": ["gemini-3.5-flash-lite", "gemini-helium"],
+          "description": "Active chat reply model (Gemini 3.5 Flash-Lite or Gemini Helium)."
+        },
+        "steering_preset": {
+          "type": "string",
+          "enum": ["auto", "workshop_study", "strict_critic", "concise_executive", "supportive"],
+          "description": "User-selected pre-answer steering preset."
+        },
+        "operating_rules": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1200,
+          "description": "Custom operating rules injected into pre-answer routing and response generation."
+        },
+        "font_scale": {
+          "type": "integer",
+          "description": "Display text scale percentage (80 to 150, default 100)."
+        },
+        "hide_user_messages": {
+          "type": "boolean",
+          "description": "Visual-only toggle to hide user bubbles while keeping full AI context."
+        },
+        "hide_thoughts": {
+          "type": "boolean",
+          "description": "Visual-only toggle to hide the Thoughts button while keeping reasoning and web research active."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last vault update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "next_memory_id",
+        "next_session_id",
+        "last_activity_at",
+        "retrieval_capacity",
+        "mode",
+        "updatedAt"
+      ]
+    },
+    "MemorySentence": {
+      "title": "MemorySentence",
+      "description": "A standalone semantic memory sentence and display/search tags owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "id": {
+          "type": "integer",
+          "description": "Sequential numeric memory ID."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Standalone declarative semantic memory sentence."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 30 lowercase search/filter tags."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the memory was created or edited."
+        }
+      },
+      "required": ["ownerId", "id", "text", "tags", "updatedAt"]
+    },
+    "ReinterpretationSessionDoc": {
+      "title": "ReinterpretationSessionDoc",
+      "description": "Mechanical diff produced by a completed semantic reinterpretation session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "session_id": {
+          "type": "integer",
+          "description": "Sequential session number."
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "description": "ISO-8601 timestamp when the session committed."
+        },
+        "added": {
+          "type": "array",
+          "description": "Added memory items in this session (max 200)."
+        },
+        "changed": {
+          "type": "array",
+          "description": "Replaced memory items in this session (max 200)."
+        },
+        "removed": {
+          "type": "array",
+          "description": "Removed memory items in this session (max 200)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the session was recorded."
+        }
+      },
+      "required": [
+        "ownerId",
+        "session_id",
+        "timestamp",
+        "added",
+        "changed",
+        "removed",
+        "createdAt"
+      ]
+    },
+    "UnprocessedChatMessage": {
+      "title": "UnprocessedChatMessage",
+      "description": "An unprocessed turn in the active chat thread waiting for semantic reinterpretation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique message identifier."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Speaker role in the conversation."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32000,
+          "description": "Message text content."
+        },
+        "timestamp": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "description": "ISO-8601 timestamp of the message."
+        },
+        "metadata": {
+          "type": "object",
+          "description": "Optional retrieval, Decision 2 routing, Tavily web_research trace (sources and scraped image URLs), and model metadata for assistant messages."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was persisted."
+        }
+      },
+      "required": ["ownerId", "id", "role", "text", "timestamp", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserVaultState" },
+      "description": "Stores each signed-in user's counters, settings, and last activity timestamp."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemorySentence" },
+      "description": "Stores each signed-in user's durable semantic memory sentences."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ReinterpretationSessionDoc" },
+      "description": "Stores each signed-in user's historical reinterpretation diffs."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/UnprocessedChatMessage" },
+      "description": "Stores unprocessed chat turns until the next successful reinterpretation commit."
+    }
+  }
+}

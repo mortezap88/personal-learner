@@ -1,0 +1,191 @@
+{
+  "next_memory_id": 10,
+  "memories": [
+    {
+      "id": 1,
+      "text": "User is named Morteza and is approximately twenty-six years old.",
+      "tags": [
+        "user",
+        "profile",
+        "identity",
+        "morteza",
+        "age",
+        "personal background"
+      ]
+    },
+    {
+      "id": 2,
+      "text": "User actively develops custom AI assistant tools through vibe-coding, incorporating features like automated inactivity interpretation sessions, manual session compression, dual strict and creative modes, and dynamic context window controls.",
+      "tags": [
+        "vibe-coding",
+        "ai-development",
+        "custom-app",
+        "memory-management",
+        "interpretation-sessions",
+        "strict-mode",
+        "creative-mode",
+        "context-window",
+        "software-engineering"
+      ]
+    },
+    {
+      "id": 3,
+      "text": "User is launching his first major business project by opening a mobile repair shop, dedicating seventy to eighty percent of his daily time to achieve rapid financial milestones.",
+      "tags": [
+        "mobile repair",
+        "business project",
+        "shop",
+        "finance",
+        "career",
+        "goals",
+        "entrepreneurship",
+        "time management"
+      ]
+    },
+    {
+      "id": 4,
+      "text": "User previously abandoned language teaching after finding the profession vague, socially undervalued, and financially unrewarding relative to the effort required.",
+      "tags": [
+        "language-teaching",
+        "career-history",
+        "pragmatism",
+        "work-ethics",
+        "experience",
+        "finances",
+        "education",
+        "jobs"
+      ]
+    },
+    {
+      "id": 5,
+      "text": "User manages the internal conflict between intense business execution tension and absolute relaxation by cleanly switching between states rather than experiencing them simultaneously.",
+      "tags": [
+        "user",
+        "philosophy",
+        "tension",
+        "relaxation",
+        "balance",
+        "execution",
+        "mindset",
+        "lifestyle",
+        "switching",
+        "psychology"
+      ]
+    },
+    {
+      "id": 6,
+      "text": "User recognizes that building a real business demands a holistic ecosystem shift, requiring him to adapt his focus, expertise, expectations, and daily habits to a new reality.",
+      "tags": [
+        "lifestyle shift",
+        "business",
+        "adaptation",
+        "expectations",
+        "focus",
+        "expertise",
+        "personal growth",
+        "ecosystem"
+      ]
+    },
+    {
+      "id": 7,
+      "text": "User rejects full role models, preferring to selectively adopt specific positive character traits from various individuals rather than emulating anyone completely.",
+      "tags": [
+        "user",
+        "philosophy",
+        "role-models",
+        "personality",
+        "traits",
+        "individuality",
+        "learning",
+        "perspective",
+        "values"
+      ]
+    },
+    {
+      "id": 8,
+      "text": "User experiences occasional psychological friction between productivity goals and leisure, sometimes falling into post-hoc regret or a muddy middle when pleasure compromises study time.",
+      "tags": [
+        "psychology",
+        "productivity",
+        "leisure",
+        "guilt",
+        "habits",
+        "self-reflection",
+        "mental-health",
+        "mindset",
+        "conflict"
+      ]
+    },
+    {
+      "id": 9,
+      "text": "User successfully manages personal urges and leisure through decisive self-regulation, eliminating post-hoc regret and maintaining high productivity drive.",
+      "tags": [
+        "self-regulation",
+        "psychology",
+        "productivity",
+        "decision-making",
+        "mindset",
+        "habits",
+        "focus",
+        "execution",
+        "impulses"
+      ]
+    }
+  ],
+  "next_session_id": 2,
+  "sessions": [
+    {
+      "session_id": 1,
+      "timestamp": "2026-12-16T09:38:46.335Z",
+      "added": [
+        {
+          "id": 1,
+          "text": "User is named Morteza and is approximately twenty-six years old."
+        },
+        {
+          "id": 2,
+          "text": "User actively develops custom AI assistant tools through vibe-coding, incorporating features like automated inactivity interpretation sessions, manual session compression, dual strict and creative modes, and dynamic context window controls."
+        },
+        {
+          "id": 3,
+          "text": "User is launching his first major business project by opening a mobile repair shop, dedicating seventy to eighty percent of his daily time to achieve rapid financial milestones."
+        },
+        {
+          "id": 4,
+          "text": "User previously abandoned language teaching after finding the profession vague, socially undervalued, and financially unrewarding relative to the effort required."
+        },
+        {
+          "id": 5,
+          "text": "User manages the internal conflict between intense business execution tension and absolute relaxation by cleanly switching between states rather than experiencing them simultaneously."
+        },
+        {
+          "id": 6,
+          "text": "User recognizes that building a real business demands a holistic ecosystem shift, requiring him to adapt his focus, expertise, expectations, and daily habits to a new reality."
+        },
+        {
+          "id": 7,
+          "text": "User rejects full role models, preferring to selectively adopt specific positive character traits from various individuals rather than emulating anyone completely."
+        },
+        {
+          "id": 8,
+          "text": "User experiences occasional psychological friction between productivity goals and leisure, sometimes falling into post-hoc regret or a muddy middle when pleasure compromises study time."
+        },
+        {
+          "id": 9,
+          "text": "User successfully manages personal urges and leisure through decisive self-regulation, eliminating post-hoc regret and maintaining high productivity drive."
+        }
+      ],
+      "changed": [],
+      "removed": []
+    }
+  ],
+  "unprocessed_chat": [],
+  "last_activity_at": "2026-12-18T23:18:42.423Z",
+  "settings": {
+    "retrieval_capacity": 100,
+    "mode": "strict",
+    "selected_model": "gemini-3.5-flash-lite",
+    "steering_preset": "auto",
+    "operating_rules": ""
+  }
+}

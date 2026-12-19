@@ -1,0 +1,6 @@
+{
+  "name": "Mnemos — Semantic Memory Assistant",
+  "description": "Minimalist voice-and-text personal AI assistant with automatic semantic memory reinterpretation and real-time decision-model retrieval.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
